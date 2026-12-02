@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f6f8">
+  <meta name="description" content="Silica — a calm, bilingual workspace for reviewing the AI supply chain. Interactive prototype with clearly labeled sample data.">
+  <title>Silica — AI 市场观察</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" aria-label="主导航">
+    <a class="brand" href="#overview" aria-label="Silica home"><span class="brand-mark"><i></i><i></i><i></i></span><span>silica<span class="brand-caption">MARKET OBSERVATORY</span></span></a>
+    <div class="workspace-label"><span data-i18n="yourWorkspace">你的研究空间</span><span>01</span></div>
+    <nav id="navigation"></nav>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section" data-i18n="supplyChain">AI 产业链</div>
+    <div id="segment-nav"></div>
+    <div class="sidebar-bottom"><div class="daily-emblem" id="daily-icon"></div><div><strong data-i18n="dailyPerspective">以日为单位，看得更远</strong><p data-i18n="dailyDescription">为复盘而设计的市场观察台</p></div></div>
+    <button class="profile" id="about-button"><span class="avatar">P</span><span>PEXTRA<span data-i18n="personalWorkspace">个人工作台</span></span><span class="profile-more">···</span></button>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Workspace</span><span class="slash">/</span><strong id="breadcrumb-title">市场总览</strong></div>
+      <button class="search-trigger" id="search-trigger"><span id="search-icon"></span><span data-i18n="searchPlaceholder">搜索公司、ETF 或产业环节</span><kbd>⌘ K</kbd></button>
+      <div class="top-actions"><div class="language-switch" aria-label="Language"><button id="lang-zh" class="selected" lang="zh">中</button><button id="lang-en" lang="en">EN</button></div><button class="icon-button" id="layout-button" aria-label="调整布局" title="调整布局"></button></div>
+    </header>
+
+    <main id="main-content">
+      <section class="page-heading" id="overview">
+        <div><div class="eyebrow">THE DAILY PERSPECTIVE</div><h1 data-i18n="headline">看见 AI 的每一环。</h1><p class="page-subtitle" data-i18n="subtitle">从芯片到应用，把市场放回产业的脉络。</p></div>
+        <div class="heading-actions"><label class="date-control"><span id="calendar-icon"></span><select id="snapshot-date" aria-label="复盘日期"><option value="2026-12-01">2026.12.01</option><option value="2026-11-30">2026.11.30</option><option value="2026-11-27">2026.11.27</option></select><span class="chevron">⌄</span></label><button class="primary-button" id="add-panel"><span>＋</span><span data-i18n="addPanel">添加面板</span></button></div>
+      </section>
+      <div class="demo-notice"><span class="demo-badge" data-i18n="demoBadge">设计预览</span><span data-i18n="demoNotice">行情、期权及事件为演示数据，非真实市场信息；股票池来自已整理的 195 家公司。</span><span class="notice-end" data-i18n="dailySnapshot">每日快照 · 非实时</span></div>
+      <section class="index-strip" id="index-strip" aria-label="指数 ETF"></section>
+      <div class="workspace-toolbar"><div class="view-tabs"><button class="active" id="overview-tab" data-i18n="workspaceOverview">市场总览</button><button id="chain-tab" data-i18n="chainFocus">产业链视角</button></div><div class="workspace-meta"><span class="quiet-dot"></span><span data-i18n="universeCount">195 家公司 · 8 个环节</span><span class="toolbar-divider"></span><button id="reset-layout" data-i18n="resetLayout">重置布局</button></div></div>
+      <div class="layout-instruction" id="layout-instruction" hidden data-i18n="layoutHint">拖动面板标题调整顺序；使用右下角手柄调整宽度。也可使用面板标题上的移动和宽度按钮。</div>
+      <div class="workspace-grid" id="workspace-grid"></div>
+      <footer><span>silica <span class="footer-separator">/</span> <span data-i18n="footerTagline">保持好奇，形成自己的判断。</span></span><span data-i18n="footerStatus">交互原型 · 演示数据 · 布局保存在此浏览器</span></footer>
+    </main>
+  </div>
+
+  <dialog id="search-dialog" class="search-dialog"><div class="dialog-search"><span id="dialog-search-icon"></span><input id="global-search" autocomplete="off" placeholder="搜索公司、ETF 或产业环节" aria-label="搜索"><button class="escape-button" data-close="search-dialog">ESC</button></div><div id="search-results" class="search-results"></div><div class="search-help"><span data-i18n="searchHelp">搜索代码、公司名称或 SEG1–SEG8</span><span>esc <span data-i18n="close">关闭</span></span></div></dialog>
+  <dialog id="detail-dialog" class="detail-dialog"><button class="dialog-close icon-button" data-close="detail-dialog" aria-label="关闭">×</button><div id="detail-content"></div></dialog>
+  <dialog id="panel-dialog" class="panel-dialog"><div class="dialog-title"><h2 data-i18n="yourPanels">你的面板</h2><button class="icon-button" data-close="panel-dialog" aria-label="关闭">×</button></div><p data-i18n="panelDescription">选择你希望留在工作台上的内容。</p><div id="panel-choices"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="data/universe.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

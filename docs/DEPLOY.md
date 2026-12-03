@@ -1,5 +1,7 @@
 # Silica GitHub 部署指南
 
+此文档用于公开部署静态界面。私人数据采集请先阅读 [私人快照指南](PRIVATE_DATA.md)。
+
 将当前 Silica 原型部署为可以通过网址访问的网站。推荐新建 `silica-market` 仓库，使用项目自带的 GitHub Actions 配置。部署后仍为演示数据，不会启动真实行情采集。
 
 ## 第一步 准备文件
@@ -34,6 +36,9 @@ docs/
 index.html
 styles.css
 app.js
+snapshots.js
+vendor/
+tests/
 package.json
 README.md
 ```

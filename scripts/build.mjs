@@ -4,7 +4,7 @@ const root = new URL('../', import.meta.url);
 const output = new URL('dist/', root);
 await mkdir(new URL('assets/', output), { recursive: true });
 await mkdir(new URL('data/', output), { recursive: true });
-for (const name of ['index.html', 'styles.css', 'app.js', 'assets/favicon.svg', 'data/universe.json']) {
+for (const name of ['index.html', 'styles.css', 'app.js', 'snapshots.js', 'assets/favicon.svg', 'data/universe.json']) {
   await copyFile(new URL(name, root), new URL(name, output));
 }
 const universe = JSON.parse(await readFile(new URL('data/universe.json', root), 'utf8'));

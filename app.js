@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const universe = window.SILICA_UNIVERSE;
+  const privateData=window.SilicaSnapshots;
+  const snapshotContext=()=>({...state,pool:stocks.filter(s=>state.segment==='all'||s.primarySegment===state.segment),etfs:universe.etfs});
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -81,14 +83,16 @@
     document.body.classList.toggle('edit-layout',state.editing);$('#layout-instruction').hidden=!state.editing;
   }
   function renderIndices() {
+    if(privateData.active){$('#index-strip').innerHTML=privateData.indices(snapshotContext());return;}
     $('#index-strip').innerHTML=['SPY','QQQ','SMH','IWM'].map((s,i)=>`<button class="index-card" data-stock="${s}"><div class="index-card-top"><span class="index-symbol">${s}</span><span>${[bi('标普 500','S&P 500'),bi('纳斯达克 100','Nasdaq 100'),bi('半导体','Semiconductors'),bi('罗素 2000','Russell 2000')][i]}</span></div><div class="index-card-bottom"><div><div class="index-price">${price(s).toFixed(2)}</div><div class="index-change ${tone(pct(s,'1D'))}">${percent(pct(s,'1D'))} <span style="font-size:9px;opacity:.55;margin-left:4px">1D</span></div></div><div class="index-spark">${spark(s)}</div></div></button>`).join('');
   }
   const panelMeta = {heatmap:['heatmap','chain','AI SUPPLY CHAIN'],insight:['insight','insight','MARKET CONTEXT'],etf:['etf','etf','THEMATIC & BENCHMARK'],macro:['macroTitle','macro','RATES & RISK'],news:['newsTitle','news','SIGNAL OVER NOISE'],options:['optionsTitle','options','DERIVATIVES'],calendar:['calendarTitle','calendar','WHAT TO WATCH']};
   function panelHTML(p) {
     const [title,ic,kicker]=panelMeta[p.id];
-    return `<section class="panel ${p.id==='insight'?'insight-panel':''}" id="panel-${p.id}" data-panel="${p.id}" data-width="${p.width}" aria-label="${tr(title)}"><header class="panel-header" draggable="${state.editing}" data-drag="${p.id}"><div class="panel-title"><span class="panel-title-icon">${icon(ic)}</span><div><h2>${tr(title)}</h2><div class="panel-kicker">${kicker}</div></div></div><div class="panel-header-right"><div class="panel-controls"><button data-move="${p.id}" data-direction="-1" aria-label="${tr('earlier')}" title="${tr('earlier')}">←</button><button data-move="${p.id}" data-direction="1" aria-label="${tr('later')}" title="${tr('later')}">→</button><button data-width="${p.id}" aria-label="${tr('width')}" title="${tr('width')}">↔</button><button data-remove="${p.id}" aria-label="${tr('remove')}" title="${tr('remove')}">×</button></div><span class="tag">${p.id==='heatmap'?`${treeStocks().length} ${bi('家公司','stocks')}`:tr('sample')}</span></div></header><div class="panel-body">${panelBody(p.id)}</div><button class="resize-handle" data-resize="${p.id}" aria-label="${tr('width')}" title="${tr('width')}">⌟</button></section>`;
+    return `<section class="panel ${p.id==='insight'?'insight-panel':''}" id="panel-${p.id}" data-panel="${p.id}" data-width="${p.width}" aria-label="${tr(title)}"><header class="panel-header" draggable="${state.editing}" data-drag="${p.id}"><div class="panel-title"><span class="panel-title-icon">${icon(ic)}</span><div><h2>${tr(title)}</h2><div class="panel-kicker">${kicker}</div></div></div><div class="panel-header-right"><div class="panel-controls"><button data-move="${p.id}" data-direction="-1" aria-label="${tr('earlier')}" title="${tr('earlier')}">←</button><button data-move="${p.id}" data-direction="1" aria-label="${tr('later')}" title="${tr('later')}">→</button><button data-width="${p.id}" aria-label="${tr('width')}" title="${tr('width')}">↔</button><button data-remove="${p.id}" aria-label="${tr('remove')}" title="${tr('remove')}">×</button></div><span class="tag">${p.id==='heatmap'?`${privateData.active?privateData.coverage(snapshotContext()):treeStocks().length} ${bi('家公司','stocks')}`:privateData.active?privateData.tag(state):tr('sample')}</span></div></header><div class="panel-body">${panelBody(p.id)}</div><button class="resize-handle" data-resize="${p.id}" aria-label="${tr('width')}" title="${tr('width')}">⌟</button></section>`;
   }
   function panelBody(id) {
+    if(privateData.active)return privateData.panel(id,snapshotContext());
     if(id==='heatmap')return heatmapHTML();
     if(id==='insight')return insightHTML();
     if(id==='etf')return etfHTML();
@@ -101,7 +105,7 @@
     $('#workspace-grid').innerHTML=state.panels.map(panelHTML).join('')||`<div class="panel-empty">${tr('noPanels')}<button class="primary-button" id="restore-panels">${tr('restore')}</button></div>`;
     drawHeatmap();bindPanelDragging();
   }
-  function render() {renderStatic();renderIndices();renderPanels();}
+  function render() {renderStatic();privateData.sync(state);renderIndices();renderPanels();}
   const treeStocks = () => {
     if(state.scope==='market') return ['NVDA','MSFT','AAPL','AMZN','GOOGL','META','AVGO','TSM','JPM','BRK.B','LLY','WMT','XOM','V','JNJ','UNH','COST','HD','PG','MA'].map(symbol=>bySymbol.get(symbol)||{symbol,primarySegment:null});
     return stocks.filter(s=>state.segment==='all'||s.primarySegment===state.segment);
@@ -120,6 +124,7 @@
   let resizeObserver, observedHeatmap;
   function drawHeatmap() {
     const el=$('#heatmap-canvas');if(!el)return;
+    if(privateData.active){privateData.draw(snapshotContext(),treemap);if(observedHeatmap!==el){resizeObserver?.disconnect();resizeObserver=new ResizeObserver(()=>requestAnimationFrame(drawHeatmap));resizeObserver.observe(el);observedHeatmap=el;}return;}
     const width=el.clientWidth,height=el.clientHeight;
     if(!width)return;
     const items=treeStocks().map(s=>({...s,weight:state.equal?1:mockCap(s.symbol)})).sort((a,b)=>b.weight-a.weight);
@@ -172,6 +177,7 @@
   function openDialog(id) {const d=$('#'+id);if(!d.open)d.showModal();}
   function showStock(symbol) {
     const stock=bySymbol.get(symbol),etf=etfBySymbol.get(symbol),name=stock?shortName(stock):etf?etf.label[state.lang]:symbol;
+    if(privateData.active){$('#detail-content').innerHTML=privateData.detail(symbol,{...state,name,segment:stock?.primarySegment,tags:stock?.tags});openDialog('detail-dialog');return;}
     $('#detail-content').innerHTML=`<div class="detail-symbol">${esc(symbol)} <span style="color:#a1afbf">/ ${etf?'ETF':tr('factSheet')}</span></div><h2>${esc(name)}</h2><p>${stock?`${stock.primarySegment} · ${segmentName(stock.primarySegment)}`:etf?etf.listing.exchange:tr('allMarket')}</p><div class="detail-tags">${stock?stock.tags.slice(0,7).map(t=>`<span>${esc(t.replaceAll('-',' '))}</span>`).join(''):`<span>${tr('sample')}</span>`}</div><div class="detail-price">$${price(symbol).toFixed(2)} <span class="${tone(pct(symbol))}" style="font-size:15px;letter-spacing:0">${percent(pct(symbol))}</span></div><div class="detail-chart">${spark(symbol,500,100,true)}</div><div class="detail-note">${tr('sampleNote')}<br>${tr('sizeUnknown')} · ${tr('optionUnknown')}</div><div class="detail-actions">${stock?`<button data-detail-segment="${stock.primarySegment}">${tr('focusSegment')}</button><button data-detail-options="${symbol}">${tr('focusOptions')}</button>`:''}</div>`;
     openDialog('detail-dialog');
   }
@@ -225,10 +231,10 @@
     if(button.id==='toggle-size'){state.equal=!state.equal;renderPanels();return;}
     if(button.id==='expand-etfs'){state.etfExpanded=!state.etfExpanded;renderPanels();return;}
     if(button.id==='universe-button'){showSearch(state.segment==='all'?'':state.segment,true);return;}
-    if(button.id==='about-button'){$('#detail-content').innerHTML=`<div class="detail-symbol">SILICA / MARKET OBSERVATORY</div><h2>${bi('为你的判断，留出空间。','Room for your own perspective.')}</h2><p>${tr('universeNote')}</p><div class="detail-note">${tr('demoNotice')}</div><p>${bi('语言与面板布局保存在当前浏览器。此版本没有后台任务，也不会自动采集行情。','Language and panel layout are saved in this browser. This version has no background jobs and does not fetch market data.')}</p>`;openDialog('detail-dialog');}
+    if(button.id==='about-button'){$('#detail-content').innerHTML=`<div class="detail-symbol">SILICA / MARKET OBSERVATORY</div><h2>${bi('为你的判断，留出空间。','Room for your own perspective.')}</h2><p>${tr('universeNote')}</p><div class="detail-note">${tr('demoNotice')}</div><p>${bi('语言、布局和已导入快照保存在当前浏览器。独立采集脚本及私有仓库工作流负责获取行情，页面不直接轮询行情接口。','Language, layout and imported snapshots stay in this browser. Separate collectors and private workflows fetch data; this page does not poll market providers.')}</p>`;openDialog('detail-dialog');}
   });
   document.addEventListener('change',e=>{
-    if(e.target.id==='snapshot-date'){state.date=e.target.value;render();toast(bi('已切换演示快照','Sample snapshot changed'));}
+    if(e.target.id==='snapshot-date'){if(privateData.active)privateData.select(e.target.value);else state.date=e.target.value;render();}
     if(e.target.id==='option-symbol'){state.optionSymbol=e.target.value;renderPanels();}
     if(e.target.id==='option-expiry'){state.expiry=e.target.value;renderPanels();}
     if(e.target.dataset.togglePanel){const id=e.target.dataset.togglePanel;if(e.target.checked)ensurePanel(id);else state.panels=state.panels.filter(p=>p.id!==id);save();renderPanels();}
@@ -238,5 +244,6 @@
   $('#search-results').addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();const buttons=$$('button',$('#search-results')),index=buttons.indexOf(document.activeElement);buttons[(index+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();});
   document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$$('dialog[open]').length)showSearch();}if((e.metaKey||e.ctrlKey)&&e.key==='1'){e.preventDefault();state.activeNav='overview';renderStatic();window.scrollTo({top:0,behavior:'smooth'});}});
   $$('dialog').forEach(d=>d.addEventListener('click',e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();}));
+  window.addEventListener('silica-snapshots-change',()=>{state.scope='ai';render();});
   render();
 })();
